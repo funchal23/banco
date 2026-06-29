@@ -1,0 +1,442 @@
+{
+  "info": {
+    "name": "Conta Corrente API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "numeroConta1",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "numeroConta2",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Contas",
+      "item": [
+        {
+          "name": "Abrir Conta (CPF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const body = pm.response.json();",
+                  "    pm.collectionVariables.set('numeroConta1', body.numeroConta);",
+                  "    console.log('numeroConta1 =', body.numeroConta);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"529.982.247-25\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas"]
+            }
+          }
+        },
+        {
+          "name": "Abrir Conta (CNPJ)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const body = pm.response.json();",
+                  "    pm.collectionVariables.set('numeroConta2', body.numeroConta);",
+                  "    console.log('numeroConta2 =', body.numeroConta);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"11.222.333/0001-81\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas"]
+            }
+          }
+        },
+        {
+          "name": "Abrir Conta - CPF Inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"111.111.111-11\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas"]
+            }
+          }
+        },
+        {
+          "name": "Abrir Conta - Documento Duplicado (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"529.982.247-25\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Movimentações",
+      "item": [
+        {
+          "name": "Depositar",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.request.headers.upsert({",
+                  "    key: 'Idempotency-Key',",
+                  "    value: pm.variables.replaceIn('{{$guid}}')",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 1000.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/depositos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "depositos"]
+            }
+          }
+        },
+        {
+          "name": "Sacar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 300.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/saques",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "saques"]
+            }
+          }
+        },
+        {
+          "name": "Sacar - Saldo Insuficiente (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 999999.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/saques",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "saques"]
+            }
+          }
+        },
+        {
+          "name": "Depositar - Conta Inexistente (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/9999-9/depositos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "9999-9", "depositos"]
+            }
+          }
+        },
+        {
+          "name": "Depositar - Dígito Verificador Inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/1-9/depositos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "1-9", "depositos"]
+            }
+          }
+        },
+        {
+          "name": "Sacar - Header Ausente (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/saques",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "saques"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Extrato",
+      "item": [
+        {
+          "name": "Consultar Extrato (hoje)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/extrato",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "extrato"]
+            }
+          }
+        },
+        {
+          "name": "Consultar Extrato (período)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/extrato?de=2025-01-01&ate=2025-12-31",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "extrato"],
+              "query": [
+                { "key": "de", "value": "2025-01-01" },
+                { "key": "ate", "value": "2025-12-31" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar Extrato (paginado)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/extrato?pagina=0&tamanho=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "extrato"],
+              "query": [
+                { "key": "pagina", "value": "0" },
+                { "key": "tamanho", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar Extrato - Conta Inexistente (404)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/9999-9/extrato",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "9999-9", "extrato"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transferências",
+      "item": [
+        {
+          "name": "Transferir entre contas",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroContaOrigem\": \"{{numeroConta1}}\",\n  \"numeroContaDestino\": \"{{numeroConta2}}\",\n  \"valor\": 200.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transferencias",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transferencias"]
+            }
+          }
+        },
+        {
+          "name": "Transferir - Saldo Insuficiente (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroContaOrigem\": \"{{numeroConta1}}\",\n  \"numeroContaDestino\": \"{{numeroConta2}}\",\n  \"valor\": 999999.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transferencias",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transferencias"]
+            }
+          }
+        },
+        {
+          "name": "Transferir - Mesma Conta (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroContaOrigem\": \"{{numeroConta1}}\",\n  \"numeroContaDestino\": \"{{numeroConta1}}\",\n  \"valor\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transferencias",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transferencias"]
+            }
+          }
+        },
+        {
+          "name": "Transferir - Conta Origem Inexistente (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroContaOrigem\": \"9999-9\",\n  \"numeroContaDestino\": \"{{numeroConta2}}\",\n  \"valor\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transferencias",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transferencias"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Idempotência",
+      "item": [
+        {
+          "name": "Primeira Requisição (executar)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "minha-chave-fixa-123" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 50.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/depositos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "depositos"]
+            }
+          }
+        },
+        {
+          "name": "Segunda Requisição (mesma chave - deve retornar cache)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "minha-chave-fixa-123" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 50.00\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas/{{numeroConta1}}/depositos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "contas", "{{numeroConta1}}", "depositos"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

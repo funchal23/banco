@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: conta-corrente-api
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/conta_corrente
+    username: conta_corrente
+    password: conta_corrente
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
